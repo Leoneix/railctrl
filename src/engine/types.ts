@@ -2,44 +2,100 @@
 
 export type PointPosition = "NORMAL" | "REVERSE";
 
+export type SignalAspect = "RED" | "YELLOW" | "GREEN";
+
+export type SignalType = "HOME" | "STARTER";
+
+export type TrainCategory = "SUPERFAST" | "EXPRESS" | "PASSENGER" | "FREIGHT";
+
 export interface Track {
   id: string;
   name: string;
-  length: number; // Length in meters
-  /**
-   * Direct next track ID (used when there is no diverging switch at the exit).
-   */
+  length: number; // meters
   nextTrackId?: string | null;
-  /**
-   * ID of the facing Point at the exit of this track.
-   * When present, the Point's position determines the next track.
-   */
   exitPointId?: string;
+  exitSignalId?: string;
+  isStationTrack?: boolean; // True for platforms / goods reception lines
 }
 
 export interface Point {
   id: string;
   name: string;
-  facingTrackId: string; // Track approaching the switch blades (T2)
-  normalTrackId: string; // Straight path (T3 - Platform 1)
-  reverseTrackId: string; // Diverging path (T4 - Loop Line)
+  zoneTrackId: string;
+  normalTrackId: string;
+  reverseTrackId: string;
   position: PointPosition;
-  isLocked: boolean; // Foundation for interlocking safety
+  isLocked: boolean;
+}
+
+export interface SignalRouteRule {
+  requiredPoints: Record<string, PointPosition>;
+  protectedTracks: string[];
+  lockedPoints: string[];
+  conflictingSignals: string[];
+  aspect: "GREEN" | "YELLOW";
+}
+
+export interface Signal {
+  id: string;
+  name: string;
+  type: SignalType;
+  trackId: string;
+  aspect: SignalAspect;
+  isCleared: boolean;
+  activeLockedPoints: string[];
+  interlockRules: SignalRouteRule[];
+}
+
+export interface TrainSchedule {
+  assignedTrackId: string;
+  platformLabel: string;
+  isNonStop: boolean;
+  scheduledArrival: number;
+  scheduledDeparture: number;
+  minDwellSeconds: number;
+  dwellRemaining: number;
+  actualArrival: number | null;
+  actualDeparture: number | null;
 }
 
 export interface Train {
   id: string;
   number: string;
   name: string;
+  category: TrainCategory;
+  length: number;
   currentTrackId: string;
   position: number;
   speed: number;
+  maxSpeed: number;
+  status: "ACTIVE" | "COMPLETED";
+  schedule: TrainSchedule;
+}
+
+export interface ScheduledTrainSpawn {
+  spawnAtSeconds: number;
+  spawned: boolean;
+  train: Train;
+}
+
+export interface LogEntry {
+  id: number;
+  timeSeconds: number;
+  level: "INFO" | "WARN";
+  message: string;
 }
 
 export interface SimulationState {
+  stationCode: string;
+  stationName: string;
   tracks: Record<string, Track>;
   points: Record<string, Point>;
+  signals: Record<string, Signal>;
   trains: Record<string, Train>;
+  scheduledSpawns: ScheduledTrainSpawn[];
+  occupiedTracks: Record<string, boolean>;
+  eventLog: LogEntry[];
   elapsedSeconds: number;
   tickCount: number;
 }
