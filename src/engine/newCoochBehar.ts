@@ -7,7 +7,6 @@ export const initialNCBState: SimulationState = {
   elapsedSeconds: 0,
   tickCount: 0,
   tracks: {
-    // --- WEST APPROACHES ---
     W1: {
       id: "W1",
       name: "NJP–Falakata Main (110 km/h)",
@@ -22,8 +21,6 @@ export const initialNCBState: SimulationState = {
       nextTrackId: "WT1",
       exitSignalId: "S2",
     },
-
-    // --- WEST THROAT LADDER ---
     WT1: {
       id: "WT1",
       name: "West Throat (P101)",
@@ -42,8 +39,6 @@ export const initialNCBState: SimulationState = {
       length: 200,
       exitPointId: "P103",
     },
-
-    // --- NCB STATION PLATFORMS & GOODS YARD (North to South) ---
     T4: {
       id: "T4",
       name: "NCB Goods Yard",
@@ -76,8 +71,6 @@ export const initialNCBState: SimulationState = {
       exitSignalId: "S3",
       isStationTrack: true,
     },
-
-    // --- EAST THROAT & CORRIDOR SPLIT ---
     ET1: {
       id: "ET1",
       name: "East Throat (P104)",
@@ -90,8 +83,6 @@ export const initialNCBState: SimulationState = {
       length: 200,
       exitPointId: "P105",
     },
-
-    // --- EAST / SOUTH DEPARTURE CORRIDORS ---
     E1: {
       id: "E1",
       name: "New Alipurduar Main (110 km/h)",
@@ -113,13 +104,12 @@ export const initialNCBState: SimulationState = {
   },
 
   points: {
-    // West Entry Ladder
     P101: {
       id: "P101",
       name: "P101 (Main/Yard Split)",
       zoneTrackId: "WT1",
-      normalTrackId: "WT3", // Towards PF-2 Main & PF-1
-      reverseTrackId: "WT2", // Diverge North to PF-3 Loop & Goods Yard
+      normalTrackId: "WT3",
+      reverseTrackId: "WT2",
       position: "NORMAL",
       isLocked: false,
     },
@@ -127,8 +117,8 @@ export const initialNCBState: SimulationState = {
       id: "P102",
       name: "P102 (PF-3 / Goods Yard)",
       zoneTrackId: "WT2",
-      normalTrackId: "T3", // Platform 3 (Loop)
-      reverseTrackId: "T4", // NCB Goods Yard
+      normalTrackId: "T3",
+      reverseTrackId: "T4",
       position: "NORMAL",
       isLocked: false,
     },
@@ -136,19 +126,17 @@ export const initialNCBState: SimulationState = {
       id: "P103",
       name: "P103 (PF-2 Main / PF-1)",
       zoneTrackId: "WT3",
-      normalTrackId: "T2", // Platform 2 (Main)
-      reverseTrackId: "T1", // Platform 1 (South/Branch)
+      normalTrackId: "T2",
+      reverseTrackId: "T1",
       position: "NORMAL",
       isLocked: false,
     },
-
-    // East Departure Split
     P104: {
       id: "P104",
       name: "P104 (Alipurduar / Branch Split)",
       zoneTrackId: "ET1",
-      normalTrackId: "E1", // Straight to New Alipurduar Main
-      reverseTrackId: "ET2", // Diverge South to Dhubri / Bamanhat
+      normalTrackId: "E1",
+      reverseTrackId: "ET2",
       position: "NORMAL",
       isLocked: false,
     },
@@ -156,15 +144,14 @@ export const initialNCBState: SimulationState = {
       id: "P105",
       name: "P105 (Dhubri / Bamanhat Split)",
       zoneTrackId: "ET2",
-      normalTrackId: "E2", // Golokganj - Dhubri Line
-      reverseTrackId: "E3", // Cooch Behar - Bamanhat Line
+      normalTrackId: "E2",
+      reverseTrackId: "E3",
       position: "NORMAL",
       isLocked: false,
     },
   },
 
   signals: {
-    // Home Signal S1: NJP Main Line
     S1: {
       id: "S1",
       name: "Home S1 (NJP Main)",
@@ -173,9 +160,9 @@ export const initialNCBState: SimulationState = {
       aspect: "RED",
       isCleared: false,
       activeLockedPoints: [],
+      activeLockedTracks: [],
       interlockRules: [
         {
-          // Route to PF-2 (Main) — High-speed GREEN
           requiredPoints: { P101: "NORMAL", P103: "NORMAL" },
           protectedTracks: ["WT1", "WT3", "T2"],
           lockedPoints: ["P101", "P103"],
@@ -183,7 +170,6 @@ export const initialNCBState: SimulationState = {
           aspect: "GREEN",
         },
         {
-          // Route to PF-1 (Branch) — Diverging YELLOW
           requiredPoints: { P101: "NORMAL", P103: "REVERSE" },
           protectedTracks: ["WT1", "WT3", "T1"],
           lockedPoints: ["P101", "P103"],
@@ -191,7 +177,6 @@ export const initialNCBState: SimulationState = {
           aspect: "YELLOW",
         },
         {
-          // Route to PF-3 (Loop) — Diverging YELLOW
           requiredPoints: { P101: "REVERSE", P102: "NORMAL" },
           protectedTracks: ["WT1", "WT2", "T3"],
           lockedPoints: ["P101", "P102"],
@@ -199,7 +184,6 @@ export const initialNCBState: SimulationState = {
           aspect: "YELLOW",
         },
         {
-          // Route to NCB Goods Yard — Diverging YELLOW
           requiredPoints: { P101: "REVERSE", P102: "REVERSE" },
           protectedTracks: ["WT1", "WT2", "T4"],
           lockedPoints: ["P101", "P102"],
@@ -208,8 +192,6 @@ export const initialNCBState: SimulationState = {
         },
       ],
     },
-
-    // Home Signal S2: Mathabhanga Branch Line
     S2: {
       id: "S2",
       name: "Home S2 (Mathabhanga)",
@@ -218,6 +200,7 @@ export const initialNCBState: SimulationState = {
       aspect: "RED",
       isCleared: false,
       activeLockedPoints: [],
+      activeLockedTracks: [],
       interlockRules: [
         {
           requiredPoints: { P101: "NORMAL", P103: "REVERSE" },
@@ -242,8 +225,6 @@ export const initialNCBState: SimulationState = {
         },
       ],
     },
-
-    // Starter S3: Platform 1 -> Alipurduar / Dhubri / Bamanhat
     S3: {
       id: "S3",
       name: "Starter S3 (PF-1)",
@@ -252,6 +233,7 @@ export const initialNCBState: SimulationState = {
       aspect: "RED",
       isCleared: false,
       activeLockedPoints: [],
+      activeLockedTracks: [],
       interlockRules: [
         {
           requiredPoints: { P104: "NORMAL" },
@@ -276,8 +258,6 @@ export const initialNCBState: SimulationState = {
         },
       ],
     },
-
-    // Starter S4: Platform 2 (Main) -> Alipurduar / Dhubri / Bamanhat
     S4: {
       id: "S4",
       name: "Starter S4 (PF-2 Main)",
@@ -286,6 +266,7 @@ export const initialNCBState: SimulationState = {
       aspect: "RED",
       isCleared: false,
       activeLockedPoints: [],
+      activeLockedTracks: [],
       interlockRules: [
         {
           requiredPoints: { P104: "NORMAL" },
@@ -310,8 +291,6 @@ export const initialNCBState: SimulationState = {
         },
       ],
     },
-
-    // Starter S5: Platform 3 (Loop) -> Alipurduar
     S5: {
       id: "S5",
       name: "Starter S5 (PF-3 Loop)",
@@ -320,6 +299,7 @@ export const initialNCBState: SimulationState = {
       aspect: "RED",
       isCleared: false,
       activeLockedPoints: [],
+      activeLockedTracks: [],
       interlockRules: [
         {
           requiredPoints: { P104: "NORMAL" },
@@ -335,10 +315,15 @@ export const initialNCBState: SimulationState = {
           conflictingSignals: ["S3", "S4", "S6"],
           aspect: "YELLOW",
         },
+        {
+          requiredPoints: { P104: "REVERSE", P105: "REVERSE" },
+          protectedTracks: ["ET1", "ET2", "E3"],
+          lockedPoints: ["P104", "P105"],
+          conflictingSignals: ["S3", "S4", "S6"],
+          aspect: "YELLOW",
+        },
       ],
     },
-
-    // Starter S6: NCB Goods Yard -> Alipurduar
     S6: {
       id: "S6",
       name: "Starter S6 (Goods Yard)",
@@ -347,6 +332,7 @@ export const initialNCBState: SimulationState = {
       aspect: "RED",
       isCleared: false,
       activeLockedPoints: [],
+      activeLockedTracks: [],
       interlockRules: [
         {
           requiredPoints: { P104: "NORMAL" },
@@ -359,6 +345,149 @@ export const initialNCBState: SimulationState = {
     },
   },
 
+  nxExitButtons: {
+    NX_T4: { id: "NX_T4", label: "GOODS (T4)", trackId: "T4" },
+    NX_T3: { id: "NX_T3", label: "PF-3 (T3)", trackId: "T3" },
+    NX_T2: { id: "NX_T2", label: "PF-2 (T2)", trackId: "T2" },
+    NX_T1: { id: "NX_T1", label: "PF-1 (T1)", trackId: "T1" },
+    NX_E1: { id: "NX_E1", label: "ALIPURDUAR", trackId: "E1" },
+    NX_E2: { id: "NX_E2", label: "DHUBRI", trackId: "E2" },
+    NX_E3: { id: "NX_E3", label: "BAMANHAT", trackId: "E3" },
+  },
+
+  nxRoutes: [
+    // Arrivals from S1 (NJP Main)
+    {
+      id: "S1_T2",
+      entrySignalId: "S1",
+      exitButtonId: "NX_T2",
+      label: "S1 → PF-2 Main",
+      requiredPoints: { P101: "NORMAL", P103: "NORMAL" },
+    },
+    {
+      id: "S1_T1",
+      entrySignalId: "S1",
+      exitButtonId: "NX_T1",
+      label: "S1 → PF-1 Branch",
+      requiredPoints: { P101: "NORMAL", P103: "REVERSE" },
+    },
+    {
+      id: "S1_T3",
+      entrySignalId: "S1",
+      exitButtonId: "NX_T3",
+      label: "S1 → PF-3 Loop",
+      requiredPoints: { P101: "REVERSE", P102: "NORMAL" },
+    },
+    {
+      id: "S1_T4",
+      entrySignalId: "S1",
+      exitButtonId: "NX_T4",
+      label: "S1 → Goods Yard",
+      requiredPoints: { P101: "REVERSE", P102: "REVERSE" },
+    },
+
+    // Arrivals from S2 (Mathabhanga)
+    {
+      id: "S2_T1",
+      entrySignalId: "S2",
+      exitButtonId: "NX_T1",
+      label: "S2 → PF-1 Branch",
+      requiredPoints: { P101: "NORMAL", P103: "REVERSE" },
+    },
+    {
+      id: "S2_T2",
+      entrySignalId: "S2",
+      exitButtonId: "NX_T2",
+      label: "S2 → PF-2 Main",
+      requiredPoints: { P101: "NORMAL", P103: "NORMAL" },
+    },
+    {
+      id: "S2_T3",
+      entrySignalId: "S2",
+      exitButtonId: "NX_T3",
+      label: "S2 → PF-3 Loop",
+      requiredPoints: { P101: "REVERSE", P102: "NORMAL" },
+    },
+
+    // Departures from PF-1 (S3)
+    {
+      id: "S3_E1",
+      entrySignalId: "S3",
+      exitButtonId: "NX_E1",
+      label: "PF-1 → Alipurduar",
+      requiredPoints: { P104: "NORMAL" },
+    },
+    {
+      id: "S3_E2",
+      entrySignalId: "S3",
+      exitButtonId: "NX_E2",
+      label: "PF-1 → Dhubri",
+      requiredPoints: { P104: "REVERSE", P105: "NORMAL" },
+    },
+    {
+      id: "S3_E3",
+      entrySignalId: "S3",
+      exitButtonId: "NX_E3",
+      label: "PF-1 → Bamanhat",
+      requiredPoints: { P104: "REVERSE", P105: "REVERSE" },
+    },
+
+    // Departures from PF-2 Main (S4)
+    {
+      id: "S4_E1",
+      entrySignalId: "S4",
+      exitButtonId: "NX_E1",
+      label: "PF-2 → Alipurduar",
+      requiredPoints: { P104: "NORMAL" },
+    },
+    {
+      id: "S4_E2",
+      entrySignalId: "S4",
+      exitButtonId: "NX_E2",
+      label: "PF-2 → Dhubri",
+      requiredPoints: { P104: "REVERSE", P105: "NORMAL" },
+    },
+    {
+      id: "S4_E3",
+      entrySignalId: "S4",
+      exitButtonId: "NX_E3",
+      label: "PF-2 → Bamanhat",
+      requiredPoints: { P104: "REVERSE", P105: "REVERSE" },
+    },
+
+    // Departures from PF-3 Loop (S5)
+    {
+      id: "S5_E1",
+      entrySignalId: "S5",
+      exitButtonId: "NX_E1",
+      label: "PF-3 → Alipurduar",
+      requiredPoints: { P104: "NORMAL" },
+    },
+    {
+      id: "S5_E2",
+      entrySignalId: "S5",
+      exitButtonId: "NX_E2",
+      label: "PF-3 → Dhubri",
+      requiredPoints: { P104: "REVERSE", P105: "NORMAL" },
+    },
+    {
+      id: "S5_E3",
+      entrySignalId: "S5",
+      exitButtonId: "NX_E3",
+      label: "PF-3 → Bamanhat",
+      requiredPoints: { P104: "REVERSE", P105: "REVERSE" },
+    },
+
+    // Departure from Goods Yard (S6)
+    {
+      id: "S6_E1",
+      entrySignalId: "S6",
+      exitButtonId: "NX_E1",
+      label: "Goods → Alipurduar",
+      requiredPoints: { P104: "NORMAL" },
+    },
+  ],
+
   trains: {
     BCN410: {
       id: "BCN410",
@@ -369,7 +498,7 @@ export const initialNCBState: SimulationState = {
       currentTrackId: "W1",
       position: 0,
       speed: 16,
-      maxSpeed: 16, // ~58 km/h
+      maxSpeed: 16,
       status: "ACTIVE",
       schedule: {
         assignedTrackId: "T4",
@@ -398,7 +527,7 @@ export const initialNCBState: SimulationState = {
         currentTrackId: "W1",
         position: 0,
         speed: 30,
-        maxSpeed: 30, // ~108 km/h (matches 110 km/h NJP-Alipurduar trunk limit)
+        maxSpeed: 30,
         status: "ACTIVE",
         schedule: {
           assignedTrackId: "T2",
@@ -422,7 +551,7 @@ export const initialNCBState: SimulationState = {
         name: "Siliguri–Dhubri DEMU",
         category: "PASSENGER",
         length: 200,
-        currentTrackId: "W2", // Arriving via Mathabhanga branch!
+        currentTrackId: "W2",
         position: 0,
         speed: 20,
         maxSpeed: 20,
@@ -486,13 +615,30 @@ export const initialNCBState: SimulationState = {
     E3: false,
   },
 
+  lockedTracks: {
+    W1: false,
+    W2: false,
+    WT1: false,
+    WT2: false,
+    WT3: false,
+    T4: false,
+    T3: false,
+    T2: false,
+    T1: false,
+    ET1: false,
+    ET2: false,
+    E1: false,
+    E2: false,
+    E3: false,
+  },
+
   eventLog: [
     {
       id: 1,
       timeSeconds: 0,
       level: "INFO",
       message:
-        "NCB Panel Online. BCN-410 Goods on NJP Main — route to Goods Yard (T4).",
+        "NCB NX Panel Online. Click Entry Signal (e.g. S1) then Exit Button (e.g. GOODS).",
     },
   ],
 };

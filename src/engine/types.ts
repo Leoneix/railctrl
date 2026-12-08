@@ -11,11 +11,11 @@ export type TrainCategory = "SUPERFAST" | "EXPRESS" | "PASSENGER" | "FREIGHT";
 export interface Track {
   id: string;
   name: string;
-  length: number; // meters
+  length: number;
   nextTrackId?: string | null;
   exitPointId?: string;
   exitSignalId?: string;
-  isStationTrack?: boolean; // True for platforms / goods reception lines
+  isStationTrack?: boolean;
 }
 
 export interface Point {
@@ -44,7 +44,22 @@ export interface Signal {
   aspect: SignalAspect;
   isCleared: boolean;
   activeLockedPoints: string[];
+  activeLockedTracks: string[];
   interlockRules: SignalRouteRule[];
+}
+
+export interface NXExitButton {
+  id: string;
+  label: string;
+  trackId: string;
+}
+
+export interface NXRoute {
+  id: string;
+  entrySignalId: string;
+  exitButtonId: string;
+  label: string;
+  requiredPoints: Record<string, PointPosition>;
 }
 
 export interface TrainSchedule {
@@ -92,9 +107,12 @@ export interface SimulationState {
   tracks: Record<string, Track>;
   points: Record<string, Point>;
   signals: Record<string, Signal>;
+  nxExitButtons: Record<string, NXExitButton>;
+  nxRoutes: NXRoute[];
   trains: Record<string, Train>;
   scheduledSpawns: ScheduledTrainSpawn[];
   occupiedTracks: Record<string, boolean>;
+  lockedTracks: Record<string, boolean>;
   eventLog: LogEntry[];
   elapsedSeconds: number;
   tickCount: number;

@@ -12,7 +12,7 @@ import type {
 const ACCEL_RATE = 0.65;
 const BRAKE_RATE = 0.85;
 const SIGNAL_STOP_MARGIN = 10;
-const TURNOUT_SPEED_LIMIT = 15; // 54 km/h
+const TURNOUT_SPEED_LIMIT = 15;
 const SAFE_FOLLOW_GAP = 60;
 
 function computeOccupiedTracks(
@@ -32,6 +32,24 @@ function computeOccupiedTracks(
     }
   }
   return occupied;
+}
+
+function computeLockedTracks(
+  tracks: Record<string, Track>,
+  signals: Record<string, Signal>,
+): Record<string, boolean> {
+  const locked: Record<string, boolean> = {};
+  for (const trackId of Object.keys(tracks)) {
+    locked[trackId] = false;
+  }
+  for (const sig of Object.values(signals)) {
+    if (sig.isCleared) {
+      for (const tId of sig.activeLockedTracks) {
+        if (locked[tId] !== undefined) locked[tId] = true;
+      }
+    }
+  }
+  return locked;
 }
 
 function appendLog(
@@ -59,7 +77,6 @@ export function resolveNextTrackId(
 }
 
 function computePointLocks(state: SimulationState) {
-  // Collect all points currently route-locked by cleared signals
   const routeLockedSet = new Set<string>();
   for (const sig of Object.values(state.signals)) {
     if (sig.isCleared) {
@@ -123,17 +140,19 @@ export function toggleSignal(
   const signal = state.signals[signalId];
   if (!signal) return state;
 
-  // Replacing a cleared signal back to RED is always permitted
   if (signal.isCleared) {
     const updated: Signal = {
       ...signal,
       isCleared: false,
       aspect: "RED",
       activeLockedPoints: [],
+      activeLockedTracks: [],
     };
+    const nextSignals = { ...state.signals, [signalId]: updated };
     const nextState: SimulationState = {
       ...state,
-      signals: { ...state.signals, [signalId]: updated },
+      signals: nextSignals,
+      lockedTracks: computeLockedTracks(state.tracks, nextSignals),
       eventLog: appendLog(
         state.eventLog,
         state.elapsedSeconds,
@@ -144,7 +163,6 @@ export function toggleSignal(
     return { ...nextState, points: computePointLocks(nextState) };
   }
 
-  // If this is a Starter signal on a station/platform track, verify mandatory dwell is complete
   const sourceTrack = state.tracks[signal.trackId];
   if (sourceTrack?.isStationTrack) {
     const dwellingTrain = Object.values(state.trains).find(
@@ -166,19 +184,16 @@ export function toggleSignal(
     }
   }
 
-  // Evaluate interlocking rules to find a valid aligned route
   let matchedRule: SignalRouteRule | null = null;
   let lastRejectionReason =
     "No valid route aligned for current point positions.";
 
   for (const rule of signal.interlockRules) {
-    // 1. Check required point positions
     const pointsAligned = Object.entries(rule.requiredPoints).every(
       ([ptId, reqPos]) => state.points[ptId]?.position === reqPos,
     );
     if (!pointsAligned) continue;
 
-    // 2. Check conflicting signals
     const conflictActive = rule.conflictingSignals.some(
       (otherSigId) => state.signals[otherSigId]?.isCleared,
     );
@@ -187,7 +202,6 @@ export function toggleSignal(
       continue;
     }
 
-    // 3. Check track circuit occupancy
     const blockedTrack = rule.protectedTracks.find(
       (tId) => state.occupiedTracks[tId],
     );
@@ -217,11 +231,14 @@ export function toggleSignal(
     isCleared: true,
     aspect: matchedRule.aspect,
     activeLockedPoints: matchedRule.lockedPoints,
+    activeLockedTracks: matchedRule.protectedTracks,
   };
 
+  const nextSignals = { ...state.signals, [signalId]: updatedSignal };
   const tempState: SimulationState = {
     ...state,
-    signals: { ...state.signals, [signalId]: updatedSignal },
+    signals: nextSignals,
+    lockedTracks: computeLockedTracks(state.tracks, nextSignals),
   };
 
   return {
@@ -236,6 +253,84 @@ export function toggleSignal(
   };
 }
 
+/**
+ * NX (Entry-Exit) Route Setting:
+ * Automatically throws all required points if unlocked, then clears the Entry signal.
+ */
+export function setNXRoute(
+  state: SimulationState,
+  entrySignalId: string,
+  exitButtonId: string,
+): SimulationState {
+  const route = state.nxRoutes.find(
+    (r) => r.entrySignalId === entrySignalId && r.exitButtonId === exitButtonId,
+  );
+
+  if (!route) {
+    return {
+      ...state,
+      eventLog: appendLog(
+        state.eventLog,
+        state.elapsedSeconds,
+        "WARN",
+        `NX REJECTED: No valid interlocking route from ${entrySignalId} to ${exitButtonId}.`,
+      ),
+    };
+  }
+
+  const entrySignal = state.signals[entrySignalId];
+  if (entrySignal?.isCleared) {
+    return {
+      ...state,
+      eventLog: appendLog(
+        state.eventLog,
+        state.elapsedSeconds,
+        "WARN",
+        `NX REJECTED: Entry signal ${entrySignalId} is already cleared. Cancel it first.`,
+      ),
+    };
+  }
+
+  // Verify every point that needs to move is currently unlocked
+  const nextPoints = { ...state.points };
+  for (const [ptId, targetPos] of Object.entries(route.requiredPoints)) {
+    const pt = nextPoints[ptId];
+    if (!pt) continue;
+    if (pt.position !== targetPos) {
+      if (pt.isLocked) {
+        return {
+          ...state,
+          eventLog: appendLog(
+            state.eventLog,
+            state.elapsedSeconds,
+            "WARN",
+            `NX REJECTED (${route.label}): Point ${ptId} is locked.`,
+          ),
+        };
+      }
+      nextPoints[ptId] = { ...pt, position: targetPos };
+    }
+  }
+
+  // Apply point throws and delegate signal clearance & track validation to toggleSignal
+  const alignedState: SimulationState = {
+    ...state,
+    points: nextPoints,
+  };
+
+  const resultState = toggleSignal(alignedState, entrySignalId);
+
+  // If signal failed to clear (e.g., track occupied or dwell remaining), revert unthrown points cleanly
+  if (!resultState.signals[entrySignalId]?.isCleared) {
+    return {
+      ...state,
+      eventLog: resultState.eventLog,
+    };
+  }
+
+  return resultState;
+}
+
 export function stepSimulation(
   state: SimulationState,
   dtSeconds: number,
@@ -246,7 +341,6 @@ export function stepSimulation(
   let nextLogs = state.eventLog;
   const nextTime = state.elapsedSeconds + dtSeconds;
 
-  // 1. Check scheduled incoming trains
   for (const entry of nextSpawns) {
     if (!entry.spawned && nextTime >= entry.spawnAtSeconds) {
       const entryBlocked = Object.values(nextTrains).some(
@@ -272,7 +366,6 @@ export function stepSimulation(
     }
   }
 
-  // 2. Advance active trains
   for (const trainId of Object.keys(nextTrains)) {
     const train = nextTrains[trainId];
     if (train.status !== "ACTIVE") continue;
@@ -282,7 +375,6 @@ export function stepSimulation(
 
     let nextSchedule = { ...train.schedule };
 
-    // Dwell timer on platform / goods tracks
     if (
       currentTrack.isStationTrack &&
       !nextSchedule.isNonStop &&
@@ -314,7 +406,6 @@ export function stepSimulation(
       targetSpeed = Math.min(train.maxSpeed, TURNOUT_SPEED_LIMIT);
     }
 
-    // Same-track following distance protection
     const leadTrain = Object.values(nextTrains)
       .filter(
         (other) =>
@@ -386,7 +477,6 @@ export function stepSimulation(
 
         const enteredTrack = state.tracks[nextTrackId];
 
-        // Arrival timestamp when entering a station platform/yard track
         if (
           enteredTrack.isStationTrack &&
           nextSchedule.actualArrival === null
@@ -409,7 +499,6 @@ export function stepSimulation(
           }
         }
 
-        // Departure timestamp when leaving a station track
         if (
           currentTrack.isStationTrack &&
           nextSchedule.actualDeparture === null
@@ -426,13 +515,13 @@ export function stepSimulation(
           );
         }
 
-        // Automatic Signal Reversion to RED
         if (exitSignal && exitSignal.isCleared) {
           nextSignals[exitSignal.id] = {
             ...exitSignal,
             isCleared: false,
             aspect: "RED",
             activeLockedPoints: [],
+            activeLockedTracks: [],
           };
         }
       } else {
@@ -455,12 +544,15 @@ export function stepSimulation(
   }
 
   const nextOccupied = computeOccupiedTracks(state.tracks, nextTrains);
+  const nextLocked = computeLockedTracks(state.tracks, nextSignals);
+
   const intermediateState: SimulationState = {
     ...state,
     trains: nextTrains,
     signals: nextSignals,
     scheduledSpawns: nextSpawns,
     occupiedTracks: nextOccupied,
+    lockedTracks: nextLocked,
     eventLog: nextLogs,
     elapsedSeconds: nextTime,
     tickCount: state.tickCount + 1,
