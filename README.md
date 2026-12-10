@@ -1,4 +1,4 @@
-# RailCtrl — Railway Section-Control & Interlocking Simulator
+# RailCtrl - Railway Section-Control & Interlocking Simulator
 
 ![React](https://img.shields.io/badge/React-19.3-20232A?style=flat-square&logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-007ACC?style=flat-square&logo=typescript)
