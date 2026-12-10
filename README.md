@@ -19,6 +19,8 @@
 * [Operator Controls and Interface](#operator-controls-and-interface)
 * [Architectural Notes](#architectural-notes)
 
+<img width="1910" height="1028" alt="image" src="https://github.com/user-attachments/assets/852ca29b-9e48-47dc-ad30-80f67217a46f" />
+
 ## Technology Stack
 
 * **UI Framework:** React 19.3 & React DOM 19.3 (Strict Mode)
